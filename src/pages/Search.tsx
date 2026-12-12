@@ -7,11 +7,18 @@ import { liveUrl } from '../lib/xtream';
 
 const LIMIT = 60;
 
-function find<T extends { name: string }>(items: T[], q: string): T[] {
+function find<T extends { id: string; name: string; year?: string }>(items: T[], q: string, versions?: (id: string) => T[]): T[] {
   const out: T[] = [];
   const starts: T[] = [];
+  const seen = new Set<string>();
   for (const it of items) {
+    // Aynı filmin farklı sürümlerini bir kez göster
+    if (seen.has(it.id)) continue;
     const n = normalizeSearch(it.name);
+    if (n.includes(q)) {
+      seen.add(it.id);
+      for (const v of versions?.(it.id) ?? []) seen.add(v.id);
+    }
     const i = n.indexOf(q);
     if (i === 0) starts.push(it);
     else if (i > 0) out.push(it);
@@ -21,17 +28,17 @@ function find<T extends { name: string }>(items: T[], q: string): T[] {
 }
 
 export default function Search({ q }: { q: string }) {
-  const { library, go, play, account, settings } = useApp();
+  const { library, index, go, play, account, settings } = useApp();
   const query = useDeferredValue(normalizeSearch(q.trim()));
 
   const res = useMemo(() => {
     if (!library || query.length < 2) return { movies: [] as Movie[], series: [] as Series[], live: [] as Channel[] };
     return {
-      movies: find(library.movie.items, query),
-      series: find(library.series.items, query),
+      movies: find(library.movie.items, query, index?.movieVersions),
+      series: find(library.series.items, query, index?.seriesVersions),
       live: find(library.live.items, query),
     };
-  }, [library, query]);
+  }, [library, index, query]);
 
   if (!account) return null;
   const total = res.movies.length + res.series.length + res.live.length;

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../app/AppContext';
-import { Artwork } from '../components/Cards';
+import { Artwork, PlatformBadge } from '../components/Cards';
+import { versionLabel } from '../lib/catalog';
+import { watchProviders, type WatchProvider } from '../lib/tmdb';
 import { IconCheck, IconExternal, IconPlay, IconPlus, IconTrailer } from '../components/Icons';
 import { hmsLabel } from '../lib/clean';
 import { openExternal, openUrl } from '../lib/native';
@@ -9,8 +11,10 @@ import type { Episode, SeriesInfo } from '../lib/types';
 import { episodeUrl, seriesInfo } from '../lib/xtream';
 
 export default function ShowDetail({ id }: { id: string }) {
-  const { index, library, account, play, progress, favorites, toggleFavorite, settings } = useApp();
+  const { index, library, account, play, progress, favorites, toggleFavorite, settings, go } = useApp();
   const show = index?.seriesById.get(id);
+  const versions = useMemo(() => index?.seriesVersions(id) ?? [], [index, id]);
+  const [providers, setProviders] = useState<WatchProvider[]>([]);
   const [info, setInfo] = useState<SeriesInfo | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +26,7 @@ export default function ShowDetail({ id }: { id: string }) {
     if (!show || !account) return;
     if (show.episodes) {
       const seasons = Array.from(new Set(show.episodes.map((e) => e.season))).sort((a, b) => a - b);
-      setInfo({ plot: show.plot, cast: show.cast, director: '', genre: show.genre, backdrop: show.backdrop, poster: show.poster, trailer: '', rating: show.rating, seasons, episodes: show.episodes });
+      setInfo({ plot: show.plot, cast: show.cast, director: '', genre: show.genre, backdrop: show.backdrop, poster: show.poster, trailer: '', rating: show.rating, seasons, episodes: show.episodes, tmdbId: '' });
       return;
     }
     let off = false;
@@ -38,6 +42,16 @@ export default function ShowDetail({ id }: { id: string }) {
 
   const saved = show ? progress[`series:${show.id}`] : undefined;
 
+  useEffect(() => {
+    setProviders([]);
+    if (!info?.tmdbId || !settings.tmdbKey) return;
+    let off = false;
+    watchProviders('tv', info.tmdbId, settings.tmdbKey).then((p) => !off && setProviders(p));
+    return () => {
+      off = true;
+    };
+  }, [info?.tmdbId, settings.tmdbKey]);
+
   // Kaldığın bölümün sezonunu aç
   useEffect(() => {
     if (!info) return;
@@ -51,6 +65,8 @@ export default function ShowDetail({ id }: { id: string }) {
   if (!show || !account) return <div className="page empty">Dizi bulunamadı.</div>;
 
   const cat = library?.series.cats.find((c) => c.id === show.categoryId);
+  const platform = index?.platformFor(show) ?? null;
+  const catName = (catId: string) => library?.series.cats.find((c) => c.id === catId)?.name ?? '';
   const favKey = `series:${show.id}`;
   const isFav = favorites.has(favKey);
   const backdrop = info?.backdrop || show.backdrop;
@@ -71,10 +87,30 @@ export default function ShowDetail({ id }: { id: string }) {
           <Artwork src={poster} title={show.name} className="detail-poster" />
           <div className="detail-text">
             <div className="hero-tags">
+              {platform && <PlatformBadge platform={platform} />}
               <span className="badge">DİZİ</span>
               {cat && <span>{cat.name}</span>}
             </div>
             <h1>{show.name}</h1>
+            {providers.length > 0 && (
+              <div className="providers">
+                <span className="muted small">İzlenebildiği platformlar (TMDB):</span>
+                {providers.map((p) => (
+                  <img key={p.name} src={p.logo} alt={p.name} title={p.name} />
+                ))}
+              </div>
+            )}
+            {versions.length > 1 && (
+              <div className="versions" role="group" aria-label="Sürüm">
+                <span className="muted small">Sürüm:</span>
+                {versions.map((v, i) => (
+                  <button key={v.id} className={`chip ${v.id === show.id ? 'active' : ''}`} onClick={() => v.id !== show.id && go({ name: 'show', id: v.id })} title={v.raw}>
+                    {versionLabel(v.raw || v.name, catName(v.categoryId))}
+                    {versions.filter((x) => versionLabel(x.raw || x.name, catName(x.categoryId)) === versionLabel(v.raw || v.name, catName(v.categoryId))).length > 1 ? ` #${i + 1}` : ''}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="hero-meta">
               {(info?.rating || show.rating) > 0 && <span className="accent">★ {(info?.rating || show.rating).toFixed(1)}</span>}
               {show.year && <span>{show.year}</span>}

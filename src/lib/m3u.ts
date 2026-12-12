@@ -84,7 +84,7 @@ export async function loadM3uLibrary(url: string, onStep?: (msg: string) => void
       channels.push({ kind, id: `l${i}`, name: e.name, logo: e.logo, categoryId, num: channels.length + 1, epgId: e.tvgId, url: e.url });
     } else if (kind === 'movie') {
       const t = cleanTitle(e.name);
-      movies.push({ kind, id: `m${i}`, name: t.title, year: t.year, poster: e.logo, rating: 0, added, categoryId, ext: ext(e.url), url: e.url });
+      movies.push({ kind, id: `m${i}`, name: t.title, year: t.year, poster: e.logo, rating: 0, added, categoryId, ext: ext(e.url), url: e.url, raw: e.name });
     } else {
       const m = e.name.match(/^(.*?)[\s._-]*S(\d{1,2})\s*E(\d{1,3})/i);
       const showName = cleanTitle(m ? m[1] : e.name).title;

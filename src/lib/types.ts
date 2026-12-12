@@ -41,6 +41,8 @@ export interface Movie {
   added: number;
   categoryId: string;
   ext: string;
+  /** Sağlayıcının verdiği ham isim (sürüm etiketi çıkarmak için) */
+  raw?: string;
   url?: string;
 }
 
@@ -71,6 +73,7 @@ export interface Series {
   cast: string;
   /** M3U kaynağında bölümler listeyle birlikte gelir */
   episodes?: Episode[];
+  raw?: string;
 }
 
 export type Item = Channel | Movie | Series;
@@ -102,6 +105,7 @@ export interface MovieInfo {
   rating: number;
   releaseDate: string;
   country: string;
+  tmdbId: string;
 }
 
 export interface SeriesInfo {
@@ -115,6 +119,7 @@ export interface SeriesInfo {
   rating: number;
   seasons: number[];
   episodes: Episode[];
+  tmdbId: string;
 }
 
 export interface EpgEntry {

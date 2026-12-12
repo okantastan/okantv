@@ -36,9 +36,13 @@ export interface Settings {
   hiddenCategories: string[];
   /** Kütüphane kaç saatte bir yenilensin */
   refreshHours: number;
+  /** İsteğe bağlı TMDB API anahtarı (platform logoları için) */
+  tmdbKey: string;
+  /** Tercih edilen ses dili (ISO 639-2: tur, eng...) */
+  audioLang: string;
 }
 
-const defaultSettings: Settings = { liveFormat: 'm3u8', externalPlayer: '', hiddenCategories: [], refreshHours: 12 };
+const defaultSettings: Settings = { liveFormat: 'm3u8', externalPlayer: '', hiddenCategories: [], refreshHours: 12, tmdbKey: '', audioLang: 'tur' };
 
 export const loadSettings = (): Settings => ({ ...defaultSettings, ...readJson<Partial<Settings>>(LS.settings, {}) });
 export const saveSettings = (s: Settings) => writeJson(LS.settings, s);

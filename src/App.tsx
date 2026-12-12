@@ -96,6 +96,9 @@ function Screen() {
     case 'category':
       page = <CategoryGrid key={route.kind + route.catId} kind={route.kind} catId={route.catId} />;
       break;
+    case 'genre':
+      page = <CategoryGrid key={'g' + route.kind + route.genre} kind={route.kind} genre={route.genre} />;
+      break;
     case 'settings':
       page = <Settings />;
       break;

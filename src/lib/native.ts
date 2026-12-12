@@ -1,8 +1,19 @@
 // Masaüstü (Electron) ile tarayıcı arasındaki küçük köprü.
 
+export interface ProbeResult {
+  duration: number | null;
+  format: string;
+  audio: { index: number; codec: string; lang: string; channels: string; isDefault: boolean }[];
+  video: { codec: string; width: number; height: number } | null;
+  subtitles: number;
+  error: string | null;
+}
+
 interface DesktopBridge {
   openExternal: (url: string, player?: string) => Promise<string>;
   openUrl: (url: string) => Promise<void>;
+  probe: (url: string, live: boolean) => Promise<ProbeResult>;
+  transcodePort: () => Promise<number>;
   platform: string;
 }
 
@@ -30,11 +41,6 @@ export async function httpGet(url: string): Promise<string> {
   return r.text();
 }
 
-/** Electron'da ara katmana gerek yok; link olduğu gibi oynatılır. */
-export async function proxied(url: string): Promise<string> {
-  return url;
-}
-
 /** Yayını VLC'de (yoksa mpv) açar. */
 export async function openExternal(url: string, player?: string): Promise<string> {
   if (!window.okantv) {
@@ -47,4 +53,25 @@ export async function openExternal(url: string, player?: string): Promise<string
 export async function openUrl(url: string): Promise<void> {
   if (window.okantv) await window.okantv.openUrl(url);
   else window.open(url, '_blank');
+}
+
+/** Yayının ses/görüntü bilgisini FFmpeg ile okur (sadece masaüstünde). */
+export async function probeStream(url: string, live: boolean): Promise<ProbeResult | null> {
+  if (!window.okantv?.probe) return null;
+  try {
+    return await window.okantv.probe(url, live);
+  } catch (e) {
+    return { duration: null, format: '', audio: [], video: null, subtitles: 0, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+let transcodePortPromise: Promise<number> | null = null;
+
+/** Sesi AAC'ye çeviren yerel akışın adresi. */
+export async function transcodeUrl(url: string, o: { audio: number; start: number; live: boolean }): Promise<string> {
+  if (!window.okantv?.transcodePort) return url;
+  transcodePortPromise ??= window.okantv.transcodePort();
+  const port = await transcodePortPromise;
+  const q = new URLSearchParams({ u: url, a: String(o.audio), ss: String(Math.floor(o.start)), live: o.live ? '1' : '0' });
+  return `http://127.0.0.1:${port}/t?${q.toString()}`;
 }

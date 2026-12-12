@@ -4,7 +4,7 @@
   "description": "Hafif, Netflix tarzı IPTV oynatıcı",
   "author": "Okan Taştan",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -46,13 +46,35 @@
       "package.json"
     ],
     "asar": true,
-    "compression": "maximum",
-    "electronLanguages": ["tr", "en-US"],
+    "compression": "normal",
+    "electronLanguages": [
+      "tr",
+      "en-US"
+    ],
     "win": {
       "icon": "build/icon.ico",
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "extraResources": [
+        {
+          "from": "vendor/ffmpeg/win",
+          "to": "ffmpeg",
+          "filter": [
+            "ffmpeg.exe"
+          ]
+        }
       ]
     },
     "nsis": {

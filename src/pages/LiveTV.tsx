@@ -140,7 +140,7 @@ export default function LiveTV({ initialCat }: { initialCat?: string }) {
         {current ? (
           <>
             <div className="live-video">
-              <VideoSurface key={url} url={url} live liveFormat={settings.liveFormat} onFail={(m) => setProblem(m)} />
+              <VideoSurface key={url} url={url} live liveFormat={settings.liveFormat} audioLang={settings.audioLang} onFail={(m) => setProblem(m)} />
               <div className="live-badges">
                 <span className="badge badge-live">CANLI</span>
                 <span className="badge badge-dark">{current.name}</span>

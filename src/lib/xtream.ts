@@ -1,4 +1,5 @@
 import { cleanCategory, cleanTitle } from './clean';
+import { isSeriesLikeCategory, parseEpisode, titleKey } from './catalog';
 import { httpGet } from './native';
 import type {
   Account,
@@ -143,6 +144,7 @@ export async function loadLibrary(acc: Account, onStep?: (msg: string) => void):
       added: num(x.added),
       categoryId: catId(x),
       ext: str(x.container_extension) || 'mp4',
+      raw: str(x.name),
     };
   });
 
@@ -161,14 +163,75 @@ export async function loadLibrary(acc: Account, onStep?: (msg: string) => void):
       plot: str(x.plot),
       genre: str(x.genre),
       cast: str(x.cast),
+      raw: str(x.name),
     };
   });
 
+  const split = splitSeriesFromMovies(acc, movies, mapCats(vodCats, 'movie'));
+
   return {
     live: { cats: mapCats(liveCats, 'live'), items: channels },
-    movie: { cats: mapCats(vodCats, 'movie'), items: movies },
-    series: { cats: mapCats(seriesCats, 'series'), items: shows },
+    movie: { cats: split.movieCats, items: split.movies },
+    series: { cats: [...mapCats(seriesCats, 'series'), ...split.seriesCats], items: [...shows, ...split.series] },
     loadedAt: Date.now(),
+  };
+}
+
+/**
+ * Bazı sağlayıcılar dizi bölümlerini film listesine koyuyor ("Pazartesi Dizileri",
+ * "Kızılcık Şerbeti 45. Bölüm" gibi). Bunları ayıklayıp dizilere taşır.
+ */
+export function splitSeriesFromMovies(acc: Account, movies: Movie[], movieCats: Category[]) {
+  const catById = new Map(movieCats.map((c) => [c.id, c]));
+  const keep: Movie[] = [];
+  const showMap = new Map<string, Series>();
+  const usedSeriesCats = new Set<string>();
+
+  for (const m of movies) {
+    const cat = catById.get(m.categoryId);
+    const ep = parseEpisode(m.raw || m.name);
+    const seriesCat = cat ? isSeriesLikeCategory(cat.raw) : false;
+    if (!ep && !seriesCat) {
+      keep.push(m);
+      continue;
+    }
+    const showName = ep ? ep.show : m.name;
+    const catKey = `vs-${m.categoryId}`;
+    const key = `${catKey}|${titleKey(showName)}`;
+    let s = showMap.get(key);
+    if (!s) {
+      s = {
+        kind: 'series', id: `v${showMap.size + 1}-${m.id}`, name: showName, year: m.year, poster: m.poster, backdrop: '',
+        rating: m.rating, added: m.added, categoryId: catKey, plot: '', genre: '', cast: '', episodes: [], raw: m.raw,
+      };
+      showMap.set(key, s);
+    }
+    if (!s.poster && m.poster) s.poster = m.poster;
+    if (m.added > s.added) s.added = m.added;
+    s.episodes!.push({
+      id: `m${m.id}`,
+      season: ep?.season ?? 1,
+      num: ep?.episode ?? s.episodes!.length + 1,
+      title: m.raw || m.name,
+      ext: m.ext,
+      plot: '',
+      image: m.poster,
+      duration: '',
+      url: movieUrl(acc, m),
+    });
+    usedSeriesCats.add(m.categoryId);
+  }
+
+  const series = Array.from(showMap.values());
+  series.forEach((s) => s.episodes!.sort((a, b) => a.season - b.season || a.num - b.num));
+  const movieCatIds = new Set(keep.map((m) => m.categoryId));
+  return {
+    movies: keep,
+    movieCats: movieCats.filter((c) => movieCatIds.has(c.id) || !usedSeriesCats.has(c.id)),
+    series,
+    seriesCats: movieCats
+      .filter((c) => usedSeriesCats.has(c.id))
+      .map((c) => ({ ...c, id: `vs-${c.id}`, kind: 'series' as const })),
   };
 }
 
@@ -187,6 +250,7 @@ export async function movieInfo(acc: Account, id: string): Promise<MovieInfo> {
     rating: num(i.rating),
     releaseDate: str(i.releasedate || i.release_date),
     country: str(i.country),
+    tmdbId: str(i.tmdb_id || i.tmdb || r?.movie_data?.tmdb_id),
   };
 }
 
@@ -223,6 +287,7 @@ export async function seriesInfo(acc: Account, id: string): Promise<SeriesInfo> 
     rating: num(i.rating),
     seasons,
     episodes,
+    tmdbId: str(i.tmdb_id || i.tmdb),
   };
 }
 

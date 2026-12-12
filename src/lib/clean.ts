@@ -5,7 +5,7 @@ const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}★☆✪�
 
 // Baştaki dil/ülke/kalite etiketleri: "TR |", "|TR|", "[TR]", "TR:", "4K-TR:", "VOD -", "FHD |" ...
 const PREFIX =
-  /^\s*(?:[|[(]\s*)?(?:[A-Z]{2,3}|VOD|VIP|4K|UHD|FHD|HD|SD|HEVC|H265|NETFLIX|DISNEY|AMAZON)(?:\s*[-/]\s*(?:[A-Z]{2,3}|4K|UHD|FHD|HD))?\s*(?:[|\])]\s*|[:|\-–»]\s+|[:|»]\s*)/;
+  /^\s*(?:[|[(]\s*)?(?:[A-Z]{2,3}|VOD|VIP|4K|UHD|FHD|HD|SD|HEVC|H265)(?:\s*[-/]\s*(?:[A-Z]{2,3}|4K|UHD|FHD|HD))?\s*(?:[|\])]\s*|[:|\-–»]\s+|[:|»]\s*)/;
 
 function stripPrefixes(s: string): string {
   let prev = '';
@@ -18,11 +18,16 @@ function stripPrefixes(s: string): string {
   return out;
 }
 
+/** Kelime Türkçe harf (Ç, Ğ, İ, Ö, Ş, Ü) içeriyorsa Türkçe kurallarla, yoksa (NETFLIX gibi) normal küçültür. */
 function titleCaseTr(s: string): string {
   return s
-    .toLocaleLowerCase('tr-TR')
     .split(/(\s+|-|\/)/)
-    .map((w) => (w.length > 0 && /\p{L}/u.test(w[0]) ? w[0].toLocaleUpperCase('tr-TR') + w.slice(1) : w))
+    .map((w) => {
+      if (!w || !/\p{L}/u.test(w[0])) return w;
+      const tr = /[ÇĞİÖŞÜçğıöşü]/.test(w);
+      const lower = tr ? w.toLocaleLowerCase('tr-TR') : w.toLowerCase();
+      return (tr ? lower[0].toLocaleUpperCase('tr-TR') : lower[0].toUpperCase()) + lower.slice(1);
+    })
     .join('');
 }
 
@@ -36,7 +41,7 @@ function mostlyUpper(s: string): boolean {
 export function cleanCategory(raw: string): string {
   let s = (raw || '').replace(EMOJI, ' ');
   s = stripPrefixes(s);
-  s = s.replace(/\s*[|]+\s*$/g, '').replace(/^[\s|:\-–»]+/, '');
+  s = s.replace(/\s*[|]+\s*$/g, '').replace(/^[\s|:\-–»]+/, '').replace(/\s*[|»]\s*/g, ' ');
   s = s.replace(/\s{2,}/g, ' ').trim();
   if (!s) s = raw.trim() || 'Diğer';
   return mostlyUpper(s) ? titleCaseTr(s) : s;

@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { useApp } from '../app/AppContext';
-import { ChannelLogo, LazyMount, PosterCard, WideCard } from '../components/Cards';
+import { CategoryTileCard, ChannelLogo, LazyMount, PosterCard, WideCard } from '../components/Cards';
 import Hero from '../components/Hero';
 import Row from '../components/Row';
+import { GENRES } from '../lib/catalog';
 import { movieRequest } from '../lib/playback';
 import { liveUrl } from '../lib/xtream';
 import { loadRecentLive } from '../lib/store';
@@ -14,12 +15,14 @@ const WEEK = 7 * 24 * 3600;
 export default function Home() {
   const { index, progress, go, play, account, settings, favorites } = useApp();
 
+  // Slider: en son eklenen 5 film/dizi (afişi olanlar)
   const featured = useMemo(() => {
-    if (!index) return null;
-    const pool = index.latestMovies.filter((m) => m.poster).slice(0, 12);
-    if (pool.length === 0) return index.latestSeries[0] ?? index.latestMovies[0] ?? null;
-    // Gün içinde sabit kalsın, her açılışta değişmesin
-    return pool[new Date().getDate() % pool.length];
+    if (!index) return [] as (Movie | Series)[];
+    const pool = [
+      ...index.latestMovies.filter((m) => m.poster).slice(0, 10),
+      ...index.latestSeries.filter((s) => s.poster).slice(0, 10),
+    ] as (Movie | Series)[];
+    return pool.sort((a, b) => b.added - a.added).slice(0, 5);
   }, [index]);
 
   const continueList = useMemo(
@@ -41,6 +44,19 @@ export default function Home() {
     return [...list, ...(first ? index.liveByCat.get(first.id) ?? [] : [])].slice(0, 16);
   }, [index, favorites]);
 
+  // Tür satırları: her tür için önce filmler, sonra diziler
+  const genreRows = useMemo(() => {
+    if (!index) return [];
+    const rows: { kind: 'movie' | 'series'; key: string; title: string; items: (Movie | Series)[] }[] = [];
+    for (const g of GENRES) {
+      const m = index.genres.movie.find((r) => r.key === g.key);
+      const s = index.genres.series.find((r) => r.key === g.key);
+      if (m) rows.push({ kind: 'movie', key: g.key, title: `${g.label} Filmleri`, items: m.items });
+      if (s) rows.push({ kind: 'series', key: g.key, title: `${g.label} Dizileri`, items: s.items });
+    }
+    return rows;
+  }, [index]);
+
   if (!index || !account) return null;
 
   const openItem = (it: Movie | Series) =>
@@ -61,7 +77,7 @@ export default function Home() {
 
   return (
     <div className="page">
-      {featured && <Hero item={featured} label="YENİ EKLENDİ" />}
+      <Hero items={featured} label="YENİ EKLENDİ" />
 
       {continueList.length > 0 && (
         <Row title="İzlemeye Devam Et">
@@ -94,6 +110,18 @@ export default function Home() {
         </Row>
       )}
 
+      {index.tiles.length > 0 && (
+        <Row title="Kategoriler">
+          {index.tiles.map((t) => (
+            <CategoryTileCard
+              key={`${t.kind}${t.cat.id}`}
+              tile={t}
+              onOpen={() => go({ name: 'category', kind: t.kind, catId: t.cat.id })}
+            />
+          ))}
+        </Row>
+      )}
+
       {liveNow.length > 0 && (
         <Row title="Canlı Kanallar" action="Canlı TV'ye git" onAction={() => go({ name: 'live' })}>
           {liveNow.map((c) => (
@@ -112,11 +140,11 @@ export default function Home() {
         </Row>
       )}
 
-      {index.cats.movie.slice(0, 8).map((cat) => (
-        <LazyMount key={cat.id} height={360}>
-          <Row title={cat.name} action="Tümünü gör" onAction={() => go({ name: 'category', kind: 'movie', catId: cat.id })}>
-            {(index.movieByCat.get(cat.id) ?? []).slice(0, ROW).map((m) => (
-              <PosterCard key={m.id} item={m} onOpen={() => openItem(m)} />
+      {genreRows.map((r) => (
+        <LazyMount key={`${r.kind}${r.key}`} height={360}>
+          <Row title={r.title} action="Tümünü gör" onAction={() => go({ name: 'genre', kind: r.kind, genre: r.key })}>
+            {r.items.slice(0, ROW).map((it) => (
+              <PosterCard key={`${it.kind}${it.id}`} item={it} onOpen={() => openItem(it)} />
             ))}
           </Row>
         </LazyMount>

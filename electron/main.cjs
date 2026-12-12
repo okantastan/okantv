@@ -6,6 +6,7 @@ const { app, BrowserWindow, ipcMain, shell, session, Menu } = require('electron'
 const path = require('node:path');
 const fs = require('node:fs');
 const { spawn } = require('node:child_process');
+const media = require('./media.cjs');
 
 // Birçok IPTV sunucusu tanımadığı istemcileri reddettiği için VLC gibi görünüyoruz.
 const USER_AGENT = 'VLC/3.0.21 LibVLC/3.0.21';
@@ -88,6 +89,23 @@ ipcMain.handle('open-external', async (_e, url, player) => {
     if (await trySpawn(cmd, args)) return cmd;
   }
   throw new Error("VLC bulunamadı. VLC'yi kurun ya da Ayarlar'dan oynatıcı yolunu girin.");
+});
+
+// Yayın analizi: ses türü, ses dilleri, süre
+const probeCache = new Map();
+ipcMain.handle('probe', async (_e, url, live) => {
+  if (!isHttp(url)) throw new Error('Geçersiz link');
+  const key = `${live ? 'L' : 'V'}|${url}`;
+  if (probeCache.has(key)) return probeCache.get(key);
+  const result = await media.probe(app, url, !!live);
+  if (!result.error) probeCache.set(key, result);
+  return result;
+});
+
+let transcodePort = null;
+ipcMain.handle('transcode-port', async () => {
+  if (!transcodePort) transcodePort = await media.startTranscodeServer(app);
+  return transcodePort;
 });
 
 ipcMain.handle('open-url', async (_e, url) => {

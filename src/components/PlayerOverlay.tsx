@@ -8,13 +8,11 @@ import VideoSurface from './VideoSurface';
 export default function PlayerOverlay({ req }: { req: PlayRequest }) {
   const { closePlayer, play, settings, saveProgressEntry } = useApp();
   const [problem, setProblem] = useState<string | null>(null);
-  const [noAudio, setNoAudio] = useState(false);
   const [chrome, setChrome] = useState(true);
   const hideTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     setProblem(null);
-    setNoAudio(false);
   }, [req.url]);
 
   useEffect(() => {
@@ -66,7 +64,9 @@ export default function PlayerOverlay({ req }: { req: PlayRequest }) {
         url={req.url}
         live={req.live}
         liveFormat={settings.liveFormat}
+        audioLang={settings.audioLang}
         startAt={req.startAt}
+        keyboard
         onTime={(position, duration) => {
           if (req.progress && isFinite(duration) && duration > 60) {
             saveProgressEntry({ ...req.progress, position, duration, updated: Date.now() });
@@ -76,14 +76,13 @@ export default function PlayerOverlay({ req }: { req: PlayRequest }) {
           if (next) play(next);
         }}
         onFail={(m) => setProblem(m)}
-        onNoAudio={() => setNoAudio(true)}
       />
 
       {problem && (
         <div className="player-problem">
           <h3>Bu yayın uygulama içinde açılamadı</h3>
           <p>{problem}</p>
-          <p className="muted">Bazı kanallar ve filmler (AC3 ses, HEVC görüntü vb.) tarayıcı motorunda çalmayabilir. VLC her formatı açar.</p>
+          <p className="muted">Yayın sunucuya bağlanamamış ya da desteklenmeyen bir görüntü formatında olabilir. VLC ile deneyebilirsin.</p>
           <div className="row-actions">
             <button className="btn btn-primary" onClick={external}>
               <IconExternal /> VLC'de aç
@@ -95,17 +94,6 @@ export default function PlayerOverlay({ req }: { req: PlayRequest }) {
         </div>
       )}
 
-      {noAudio && !problem && (
-        <div className="player-toast">
-          Ses gelmiyor mu? Bu yayının ses formatı desteklenmiyor olabilir.
-          <button className="btn btn-small btn-primary" onClick={external}>
-            VLC'de aç
-          </button>
-          <button className="btn btn-small btn-ghost" onClick={() => setNoAudio(false)}>
-            Tamam
-          </button>
-        </div>
-      )}
     </div>
   );
 }

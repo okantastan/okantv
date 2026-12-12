@@ -10,6 +10,7 @@ export default function Settings() {
   const [info, setInfo] = useState<AccountInfo | null>(null);
   const [tab, setTab] = useState<Kind>('movie');
   const [player, setPlayer] = useState(settings.externalPlayer);
+  const [tmdb, setTmdb] = useState(settings.tmdbKey);
 
   useEffect(() => {
     if (!account || account.type !== 'xtream') return;
@@ -106,6 +107,26 @@ export default function Settings() {
             <span className="muted small">Biri açılmazsa uygulama diğerini otomatik dener.</span>
             {info?.formats && info.formats.length > 0 && <span className="muted small">Sağlayıcının desteklediği: {info.formats.join(', ')}</span>}
           </div>
+          <label className="field">
+            <span className="field-label">Tercih edilen ses dili</span>
+            <select className="input" value={settings.audioLang} onChange={(e) => updateSettings({ audioLang: e.target.value })}>
+              <option value="tur">Türkçe</option>
+              <option value="eng">İngilizce</option>
+              <option value="orig">Orijinal (varsayılan)</option>
+            </select>
+            <span className="muted small">Filmde birden fazla ses varsa bu dil seçili açılır. Oynatırken alt çubuktan değiştirebilirsin.</span>
+          </label>
+          <label className="field">
+            <span className="field-label">TMDB API anahtarı (isteğe bağlı)</span>
+            <input
+              className="input"
+              value={tmdb}
+              placeholder="Platform logolarını göstermek için"
+              onChange={(e) => setTmdb(e.target.value)}
+              onBlur={() => updateSettings({ tmdbKey: tmdb.trim() })}
+            />
+            <span className="muted small">themoviedb.org'dan ücretsiz alınır. Girilirse detay sayfasında içeriğin Türkiye'de hangi platformda olduğu logolarıyla görünür.</span>
+          </label>
           <label className="field">
             <span className="field-label">Harici oynatıcı yolu (boş bırakırsan VLC otomatik bulunur)</span>
             <input
