@@ -1,0 +1,39 @@
+name: Android TV APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['tv/**', 'src/lib/**']
+  pull_request:
+    paths: ['tv/**', 'src/lib/**']
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: tv
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tv/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo prebuild --platform android --clean --no-install
+      - name: APK derle
+        working-directory: tv/android
+        run: ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OkanTV-TV-apk
+          path: tv/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 14

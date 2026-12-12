@@ -1,6 +1,6 @@
 // Düz M3U listelerini (Xtream olmayan sağlayıcılar) kütüphaneye çevirir.
 import { cleanCategory, cleanTitle } from './clean';
-import { httpGet } from './native';
+import { httpGet } from './http';
 import type { Category, Channel, Episode, Kind, Library, Movie, Series } from './types';
 import { LIBRARY_SCHEMA } from './types';
 

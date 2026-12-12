@@ -1,6 +1,6 @@
 import { cleanCategory, cleanTitle } from './clean';
 import { isSeriesLikeCategory, parseEpisode, titleKey } from './catalog';
-import { httpGet } from './native';
+import { base64ToUtf8, buildQuery, httpGet, splitUrl } from './http';
 import type {
   Account,
   AccountInfo,
@@ -24,12 +24,7 @@ export function normalizeServer(input: string): string {
   let s = input.trim();
   if (!s) return s;
   if (!/^https?:\/\//i.test(s)) s = 'http://' + s;
-  try {
-    const u = new URL(s);
-    return `${u.protocol}//${u.host}`;
-  } catch {
-    return s.replace(/\/+$/, '');
-  }
+  return splitUrl(s)?.origin ?? s.replace(/\/+$/, '');
 }
 
 /**
@@ -37,16 +32,11 @@ export function normalizeServer(input: string): string {
  * onu Xtream hesabına çeviririz; böylece afiş, özet, yayın akışı gibi bilgiler de gelir.
  */
 export function xtreamFromM3uLink(link: string): Pick<Account, 'server' | 'username' | 'password'> | null {
-  try {
-    const u = new URL(link.trim());
-    if (!/\/(get|player_api)\.php$/i.test(u.pathname)) return null;
-    const username = u.searchParams.get('username');
-    const password = u.searchParams.get('password');
-    if (!username || !password) return null;
-    return { server: `${u.protocol}//${u.host}`, username, password };
-  } catch {
-    return null;
-  }
+  const u = splitUrl(link);
+  if (!u || !/\/(get|player_api)\.php$/i.test(u.path)) return null;
+  const { username, password } = u.query;
+  if (!username || !password) return null;
+  return { server: u.origin, username, password };
 }
 
 function base(acc: Account) {
@@ -54,8 +44,8 @@ function base(acc: Account) {
 }
 
 async function api(acc: Account, params: Record<string, string> = {}): Promise<Json> {
-  const q = new URLSearchParams({ username: acc.username, password: acc.password, ...params });
-  const text = await httpGet(`${base(acc)}/player_api.php?${q.toString()}`);
+  const q = buildQuery({ username: acc.username, password: acc.password, ...params });
+  const text = await httpGet(`${base(acc)}/player_api.php?${q}`);
   try {
     return JSON.parse(text);
   } catch {
@@ -293,15 +283,7 @@ export async function seriesInfo(acc: Account, id: string): Promise<SeriesInfo> 
   };
 }
 
-function b64(s: string): string {
-  try {
-    const bin = atob(s);
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
-  } catch {
-    return s;
-  }
-}
+const b64 = base64ToUtf8;
 
 export async function shortEpg(acc: Account, streamId: string, limit = 6): Promise<EpgEntry[]> {
   const r = await api(acc, { action: 'get_short_epg', stream_id: streamId, limit: String(limit) });

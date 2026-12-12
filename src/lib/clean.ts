@@ -1,6 +1,11 @@
 // Sağlayıcıların dağınık kategori ve içerik isimlerini toparlayan yardımcılar.
 // Örnek: "TR | AKSİYON FİLMLERİ" -> "Aksiyon Filmleri", "|TR| 4K: Film Adı (2024)" -> "Film Adı"
 
+// React Native (Hermes) uyumu için \p{L} yerine Latin + Türkçe harf aralıkları
+const LETTER = /[A-Za-zÀ-ÖØ-öø-ɏĞğİıŞş]/;
+const NON_LETTER = /[^A-Za-zÀ-ÖØ-öø-ɏĞğİıŞş]/g;
+const NON_UPPER = /[^A-ZÀ-ÖØ-ÞĞİŞ]/g;
+
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}★☆✪✯●◆■▶►◄❤]/gu;
 
 // Baştaki dil/ülke/kalite etiketleri: "TR |", "|TR|", "[TR]", "TR:", "4K-TR:", "VOD -", "FHD |" ...
@@ -23,7 +28,7 @@ function titleCaseTr(s: string): string {
   return s
     .split(/(\s+|-|\/)/)
     .map((w) => {
-      if (!w || !/\p{L}/u.test(w[0])) return w;
+      if (!w || !LETTER.test(w[0])) return w;
       const tr = /[ÇĞİÖŞÜçğıöşü]/.test(w);
       const lower = tr ? w.toLocaleLowerCase('tr-TR') : w.toLowerCase();
       return (tr ? lower[0].toLocaleUpperCase('tr-TR') : lower[0].toUpperCase()) + lower.slice(1);
@@ -32,9 +37,9 @@ function titleCaseTr(s: string): string {
 }
 
 function mostlyUpper(s: string): boolean {
-  const letters = s.replace(/[^\p{L}]/gu, '');
+  const letters = s.replace(NON_LETTER, '');
   if (letters.length < 3) return false;
-  const upper = letters.replace(/[^\p{Lu}]/gu, '').length;
+  const upper = letters.replace(NON_UPPER, '').length;
   return upper / letters.length > 0.7;
 }
 

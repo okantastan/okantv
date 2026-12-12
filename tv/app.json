@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "OkanTV",
+    "slug": "okantv-tv",
+    "version": "0.1.0",
+    "orientation": "landscape",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0D0E11",
+    "android": {
+      "package": "com.okantastan.okantv.tv",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0D0E11"
+      }
+    },
+    "plugins": [
+      [
+        "@react-native-tvos/config-tv",
+        {
+          "isTV": true,
+          "androidTVBanner": "./assets/tv-banner.png",
+          "androidTVIcon": "./assets/tv-icon.png"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true,
+            "minSdkVersion": 24
+          }
+        }
+      ],
+      [
+        "react-native-video",
+        {
+          "enableNotificationControls": false,
+          "enableAndroidPictureInPicture": false,
+          "androidExtensions": {
+            "useExoplayerHls": true,
+            "useExoplayerDash": false,
+            "useExoplayerRtsp": false,
+            "useExoplayerSmoothStreaming": false
+          }
+        }
+      ]
+    ]
+  }
+}

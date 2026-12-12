@@ -26,20 +26,7 @@ declare global {
 /** Electron penceresinde mi çalışıyoruz, yoksa düz tarayıcıda mı (npm run dev)? */
 export const isDesktop = typeof window !== 'undefined' && !!window.okantv;
 
-/**
- * IPTV sunucusuna GET isteği. Electron, ana süreçte CORS engelini kaldırdığı için
- * doğrudan fetch yeterli. Düz tarayıcıda sunucunun CORS izni vermesi gerekir.
- */
-export async function httpGet(url: string): Promise<string> {
-  let r: Response;
-  try {
-    r = await fetch(url, { cache: 'no-store' });
-  } catch {
-    throw new Error('Sunucuya bağlanılamadı. Adresi ve internet bağlantını kontrol et.');
-  }
-  if (!r.ok) throw new Error(`Sunucu ${r.status} hatası döndürdü`);
-  return r.text();
-}
+export { httpGet } from './http';
 
 /** Yayını VLC'de (yoksa mpv) açar. */
 export async function openExternal(url: string, player?: string): Promise<string> {
