@@ -1,0 +1,99 @@
+// Sağlayıcıların dağınık kategori ve içerik isimlerini toparlayan yardımcılar.
+// Örnek: "TR | AKSİYON FİLMLERİ" -> "Aksiyon Filmleri", "|TR| 4K: Film Adı (2024)" -> "Film Adı"
+
+const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}★☆✪✯●◆■▶►◄❤]/gu;
+
+// Baştaki dil/ülke/kalite etiketleri: "TR |", "|TR|", "[TR]", "TR:", "4K-TR:", "VOD -", "FHD |" ...
+const PREFIX =
+  /^\s*(?:[|[(]\s*)?(?:[A-Z]{2,3}|VOD|VIP|4K|UHD|FHD|HD|SD|HEVC|H265|NETFLIX|DISNEY|AMAZON)(?:\s*[-/]\s*(?:[A-Z]{2,3}|4K|UHD|FHD|HD))?\s*(?:[|\])]\s*|[:|\-–»]\s+|[:|»]\s*)/;
+
+function stripPrefixes(s: string): string {
+  let prev = '';
+  let out = s;
+  let guard = 0;
+  while (out !== prev && guard++ < 4) {
+    prev = out;
+    out = out.replace(PREFIX, '');
+  }
+  return out;
+}
+
+function titleCaseTr(s: string): string {
+  return s
+    .toLocaleLowerCase('tr-TR')
+    .split(/(\s+|-|\/)/)
+    .map((w) => (w.length > 0 && /\p{L}/u.test(w[0]) ? w[0].toLocaleUpperCase('tr-TR') + w.slice(1) : w))
+    .join('');
+}
+
+function mostlyUpper(s: string): boolean {
+  const letters = s.replace(/[^\p{L}]/gu, '');
+  if (letters.length < 3) return false;
+  const upper = letters.replace(/[^\p{Lu}]/gu, '').length;
+  return upper / letters.length > 0.7;
+}
+
+export function cleanCategory(raw: string): string {
+  let s = (raw || '').replace(EMOJI, ' ');
+  s = stripPrefixes(s);
+  s = s.replace(/\s*[|]+\s*$/g, '').replace(/^[\s|:\-–»]+/, '');
+  s = s.replace(/\s{2,}/g, ' ').trim();
+  if (!s) s = raw.trim() || 'Diğer';
+  return mostlyUpper(s) ? titleCaseTr(s) : s;
+}
+
+export function cleanTitle(raw: string): { title: string; year: string } {
+  let s = (raw || '').replace(EMOJI, ' ');
+  s = stripPrefixes(s);
+  let year = '';
+  const y = s.match(/[([]?\b(19[2-9]\d|20[0-4]\d)\b[)\]]?\s*$/);
+  if (y) {
+    year = y[1];
+    s = s.slice(0, y.index).trim();
+  }
+  s = s.replace(/\s*[-|]\s*$/, '').replace(/\s{2,}/g, ' ').trim();
+  if (!s) s = raw.trim();
+  return { title: mostlyUpper(s) ? titleCaseTr(s) : s, year };
+}
+
+/** Görselsiz kartlar için isimden sabit bir renk üretir. */
+export function colorFor(name: string): string {
+  const palette = ['#3B2F5C', '#5C2A2A', '#1F4D45', '#2D3F66', '#5A4420', '#12303A', '#6B3A1E', '#4B1D3F', '#2E5E4E', '#33363D', '#264653', '#5E3A55'];
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) | 0;
+  return palette[Math.abs(h) % palette.length];
+}
+
+/** Kanal logosu olmayanlar için kısa isim: "Spor 1 HD" -> "S1" */
+export function shortName(name: string): string {
+  const words = name.replace(/\b(HD|FHD|UHD|4K|SD|TR)\b/gi, '').trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return name.slice(0, 2).toUpperCase();
+  if (words.length === 1) return words[0].slice(0, 3).toLocaleUpperCase('tr-TR');
+  return words
+    .slice(0, 3)
+    .map((w) => (/^\d+$/.test(w) ? w : w[0]))
+    .join('')
+    .toLocaleUpperCase('tr-TR');
+}
+
+export function normalizeSearch(s: string): string {
+  return s
+    .toLocaleLowerCase('tr-TR')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/ı/g, 'i');
+}
+
+export function formatDuration(sec: number): string {
+  if (!isFinite(sec) || sec <= 0) return '';
+  const h = Math.floor(sec / 3600);
+  const m = Math.round((sec % 3600) / 60);
+  return h > 0 ? `${h}s ${m}dk` : `${m} dk`;
+}
+
+/** "01:52:30" -> "1s 53dk"; başka biçimleri olduğu gibi döndürür. */
+export function hmsLabel(s: string): string {
+  const parts = s.split(':').map(Number);
+  if (parts.length === 3 && parts.every((n) => isFinite(n))) return formatDuration(parts[0] * 3600 + parts[1] * 60 + parts[2]);
+  return s;
+}
