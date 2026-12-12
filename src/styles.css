@@ -13,7 +13,7 @@
   --live: #ff5a4e;
   --radius: 12px;
   --pad: 48px;
-  --head: 'Space Grotesk', Inter, system-ui, sans-serif;
+  --head: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
   color-scheme: dark;
 }
 
@@ -23,7 +23,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 14px/1.45 Inter, system-ui, sans-serif;
+  font: 14px/1.45 'Inter Variable', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
@@ -305,7 +305,7 @@ main { flex: 1; overflow-y: auto; overflow-x: hidden; }
 .player-top.show { opacity: 1; pointer-events: auto; }
 .player-top .icon-btn { background: rgba(255, 255, 255, 0.1); border: 0; color: #fff; }
 .player-title { flex: 1; min-width: 0; font: 700 20px var(--head); }
-.player-title span { display: block; font: 400 13px Inter, sans-serif; color: var(--text-2); }
+.player-title span { display: block; font: 400 13px 'Inter Variable', sans-serif; color: var(--text-2); }
 .player-problem {
   position: absolute; inset: 0; margin: auto; width: 520px; max-width: calc(100% - 40px); height: fit-content; z-index: 3;
   background: var(--surface); border: 1px solid var(--line-2); border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 12px;
