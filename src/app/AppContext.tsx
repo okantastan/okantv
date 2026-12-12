@@ -15,6 +15,7 @@ import {
   type Settings,
 } from '../lib/store';
 import type { Account, Category, Channel, Kind, Library, Movie, Progress, Series } from '../lib/types';
+import { LIBRARY_SCHEMA } from '../lib/types';
 import { loadLibrary as loadXtream } from '../lib/xtream';
 import { GENRES, daySortIndex, genresIn, platformOf, tileKind, titleKey, versionScore, type Platform } from '../lib/catalog';
 
@@ -289,7 +290,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (async () => {
       const cached = await loadLibraryCache();
       if (cancelled) return;
-      if (cached) {
+      if (cached && cached.schema === LIBRARY_SCHEMA) {
         setLibrary(cached);
         setLoading(null);
         const ageH = (Date.now() - cached.loadedAt) / 3_600_000;

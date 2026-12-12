@@ -83,7 +83,11 @@ export interface Library {
   movie: { cats: Category[]; items: Movie[] };
   series: { cats: Category[]; items: Series[] };
   loadedAt: number;
+  /** Liste biçimi değiştikçe artar; eski önbellek otomatik yenilenir */
+  schema?: number;
 }
+
+export const LIBRARY_SCHEMA = 2;
 
 export interface AccountInfo {
   status?: string;

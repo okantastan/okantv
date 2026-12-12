@@ -2,6 +2,7 @@
 import { cleanCategory, cleanTitle } from './clean';
 import { httpGet } from './native';
 import type { Category, Channel, Episode, Kind, Library, Movie, Series } from './types';
+import { LIBRARY_SCHEMA } from './types';
 
 interface Entry {
   name: string;
@@ -111,5 +112,6 @@ export async function loadM3uLibrary(url: string, onStep?: (msg: string) => void
     movie: { cats: Array.from(catMaps.movie.values()), items: movies },
     series: { cats: Array.from(catMaps.series.values()), items: shows },
     loadedAt: Date.now(),
+    schema: LIBRARY_SCHEMA,
   };
 }

@@ -15,6 +15,7 @@ import type {
   Series,
   SeriesInfo,
 } from './types';
+import { LIBRARY_SCHEMA } from './types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Json = any;
@@ -174,6 +175,7 @@ export async function loadLibrary(acc: Account, onStep?: (msg: string) => void):
     movie: { cats: split.movieCats, items: split.movies },
     series: { cats: [...mapCats(seriesCats, 'series'), ...split.seriesCats], items: [...shows, ...split.series] },
     loadedAt: Date.now(),
+    schema: LIBRARY_SCHEMA,
   };
 }
 
