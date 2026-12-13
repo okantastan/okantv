@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../AppContext';
-import { Artwork, Btn, Chip, Focusable, PlatformBadge, Spinner } from '../components/ui';
+import { SoftBackdrop, Artwork, Btn, Chip, Focusable, PlatformBadge, Spinner } from '../components/ui';
 import { episodeLabel, episodeRequest } from '../playback';
 import { hmsLabel, seriesInfo, versionLabel, type Episode, type SeriesInfo } from '../shared';
 import { C, PAD } from '../theme';
@@ -57,7 +57,7 @@ export default function ShowDetail({ id }: { id: string }) {
   const header = (
     <View>
       <View style={st.hero}>
-        {bg ? <Image source={{ uri: bg }} style={st.bg} resizeMode="cover" blurRadius={info?.backdrop || show.backdrop ? 0 : 12} /> : null}
+        {bg ? (info?.backdrop || show.backdrop ? <Image source={{ uri: bg }} style={st.bg} resizeMode="cover" resizeMethod="resize" fadeDuration={0} /> : <SoftBackdrop uri={bg} style={st.bg} />) : null}
         <LinearGradient colors={[C.bg, 'rgba(13,14,17,0.92)', 'rgba(13,14,17,0.2)']} locations={[0, 0.45, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
         <View style={st.content}>
           <Artwork uri={poster} title={show.name} style={st.poster} />

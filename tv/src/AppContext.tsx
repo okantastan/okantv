@@ -64,6 +64,9 @@ interface Ctx {
 }
 
 const AppCtx = createContext<Ctx | null>(null);
+// Kartlar sadece katalog dizinini dinlesin; sayfa değişiminde yüzlerce kart yeniden çizilmesin.
+const IndexCtx = createContext<Index | null>(null);
+export const useIndex = () => useContext(IndexCtx);
 
 export function useApp() {
   const c = useContext(AppCtx);
@@ -237,5 +240,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     saveProgressEntry,
   };
 
-  return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
+  return (
+    <AppCtx.Provider value={value}>
+      <IndexCtx.Provider value={index}>{children}</IndexCtx.Provider>
+    </AppCtx.Provider>
+  );
 }

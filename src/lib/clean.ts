@@ -52,11 +52,28 @@ export function cleanCategory(raw: string): string {
   return mostlyUpper(s) ? titleCaseTr(s) : s;
 }
 
+const PIPE_YEAR = /^(19[2-9]\d|20[0-4]\d)$/;
+const PIPE_TAG = /^(?:(?:19[2-9]\d|20[0-4]\d)|\d{1,2}(?:[.,]\d{1,2})?|[A-Z0-9+]{1,6})$/;
+const PIPE_WORD = /^(?:4k|uhd|fhd|hd|sd|tr|altyaz[ıi]l[ıi]|altyaz[ıi]|dublaj|multi|imdb.*)$/i;
+
+/** "Ad | 2026 | 7.5 | NF" biçimi: sondaki yıl, puan ve kısa etiketleri ayırır. */
+function splitPipes(s: string): { s: string; year: string } {
+  if (!s.includes('|')) return { s, year: '' };
+  const parts = s.split(/\s*\|\s*/).filter(Boolean);
+  let i = parts.length;
+  while (i > 1 && (PIPE_TAG.test(parts[i - 1]) || PIPE_WORD.test(parts[i - 1]))) i--;
+  if (i === parts.length) return { s, year: '' };
+  const year = parts.slice(i).find((p) => PIPE_YEAR.test(p)) ?? '';
+  return { s: parts.slice(0, i).join(' | '), year };
+}
+
 export function cleanTitle(raw: string): { title: string; year: string } {
   let s = (raw || '').replace(EMOJI, ' ');
   s = stripPrefixes(s);
-  let year = '';
-  const y = s.match(/[([]?\b(19[2-9]\d|20[0-4]\d)\b[)\]]?\s*$/);
+  const piped = splitPipes(s);
+  s = piped.s;
+  let year = piped.year;
+  const y = year ? null : s.match(/[([]?\b(19[2-9]\d|20[0-4]\d)\b[)\]]?\s*$/);
   if (y) {
     year = y[1];
     s = s.slice(0, y.index).trim();

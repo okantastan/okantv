@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import { ScrollView } from 'react-native';
 import { useApp } from '../AppContext';
-import { ChannelChip, Hero, PosterCard, Row, TileCard, WideCard } from '../components/ui';
+import { ChannelChip, Hero, PosterCard, Row, Sections, TileCard, WideCard, type Section } from '../components/ui';
 import { liveRequest, movieRequest } from '../playback';
 import { GENRES, type Channel, type Movie, type Series } from '../shared';
 
@@ -53,35 +52,64 @@ export default function Home() {
     } else if (p.seriesId) go({ name: 'show', id: p.seriesId });
   };
 
-  return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-      <Hero items={featured} label="YENİ EKLENDİ" preferred onOpen={open} onPlay={(it) => it.kind === 'movie' && play(movieRequest(account, it, progress))} />
-      <Row
-        title="İzlemeye Devam Et"
-        data={continueList}
-        keyOf={(p) => p.key}
-        render={(p) => (
-          <WideCard
-            title={p.title}
-            subtitle={`${p.subtitle ? p.subtitle + ' · ' : ''}${Math.max(1, Math.round((p.duration - p.position) / 60))} dk kaldı`}
-            image={p.poster}
-            progress={p.duration ? p.position / p.duration : 0}
-            onPress={() => resume(p.key)}
-          />
-        )}
-      />
-      <Row title="Yeni Eklenen Filmler" data={index.latestMovies.slice(0, ROW)} keyOf={(m) => m.id} render={(m) => <PosterCard item={m} badge={isNew(m)} onPress={() => open(m)} />} action="Tümü" onAction={() => go({ name: 'movies' })} />
-      <Row title="Yeni Eklenen Diziler" data={index.latestSeries.slice(0, ROW)} keyOf={(m) => m.id} render={(m) => <PosterCard item={m} badge={isNew(m)} onPress={() => open(m)} />} action="Tümü" onAction={() => go({ name: 'series' })} />
-      <Row
-        title="Kategoriler"
-        data={index.tiles}
-        keyOf={(t) => `${t.kind}${t.cat.id}`}
-        render={(t) => <TileCard tile={t} onPress={() => go({ name: 'grid', kind: t.kind, catId: t.cat.id, title: t.cat.name })} />}
-      />
-      <Row title="Canlı Kanallar" data={liveNow} keyOf={(c) => c.id} render={(c, i) => <ChannelChip ch={c} onPress={() => play(liveRequest(account, liveNow, i, settings.liveFormat))} />} action="Canlı TV" onAction={() => go({ name: 'live' })} />
-      {genreRows.map((r) => (
+  // Satırlar dikey bir listede: sadece ekrana yakın olanlar çizilir (zayıf TV'de hafıza için).
+  const sections: Section[] = [
+    {
+      key: 'hero',
+      render: () => <Hero items={featured} label="YENİ EKLENDİ" preferred onOpen={open} onPlay={(it) => it.kind === 'movie' && play(movieRequest(account, it, progress))} />,
+    },
+    {
+      key: 'continue',
+      render: () => (
         <Row
-          key={`${r.kind}${r.key}`}
+          title="İzlemeye Devam Et"
+          data={continueList}
+          keyOf={(p) => p.key}
+          render={(p) => (
+            <WideCard
+              title={p.title}
+              subtitle={`${p.subtitle ? p.subtitle + ' · ' : ''}${Math.max(1, Math.round((p.duration - p.position) / 60))} dk kaldı`}
+              image={p.poster}
+              progress={p.duration ? p.position / p.duration : 0}
+              onPress={() => resume(p.key)}
+            />
+          )}
+        />
+      ),
+    },
+    {
+      key: 'newMovies',
+      render: () => (
+        <Row title="Yeni Eklenen Filmler" data={index.latestMovies.slice(0, ROW)} keyOf={(m) => m.id} render={(m) => <PosterCard item={m} badge={isNew(m)} onPress={() => open(m)} />} action="Tümü" onAction={() => go({ name: 'movies' })} />
+      ),
+    },
+    {
+      key: 'newSeries',
+      render: () => (
+        <Row title="Yeni Eklenen Diziler" data={index.latestSeries.slice(0, ROW)} keyOf={(m) => m.id} render={(m) => <PosterCard item={m} badge={isNew(m)} onPress={() => open(m)} />} action="Tümü" onAction={() => go({ name: 'series' })} />
+      ),
+    },
+    {
+      key: 'tiles',
+      render: () => (
+        <Row
+          title="Kategoriler"
+          data={index.tiles}
+          keyOf={(t) => `${t.kind}${t.cat.id}`}
+          render={(t) => <TileCard tile={t} onPress={() => go({ name: 'grid', kind: t.kind, catId: t.cat.id, title: t.cat.name })} />}
+        />
+      ),
+    },
+    {
+      key: 'live',
+      render: () => (
+        <Row title="Canlı Kanallar" data={liveNow} keyOf={(c) => c.id} render={(c, i) => <ChannelChip ch={c} onPress={() => play(liveRequest(account, liveNow, i, settings.liveFormat))} />} action="Canlı TV" onAction={() => go({ name: 'live' })} />
+      ),
+    },
+    ...genreRows.map((r) => ({
+      key: `${r.kind}${r.key}`,
+      render: () => (
+        <Row
           title={r.title}
           data={r.items.slice(0, ROW)}
           keyOf={(it) => `${it.kind}${it.id}`}
@@ -89,7 +117,9 @@ export default function Home() {
           action="Tümü"
           onAction={() => go({ name: 'grid', kind: r.kind, genre: r.key, title: r.title })}
         />
-      ))}
-    </ScrollView>
-  );
+      ),
+    })),
+  ];
+
+  return <Sections sections={sections} />;
 }

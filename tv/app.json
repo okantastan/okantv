@@ -13,7 +13,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0D0E11"
-      }
+      },
+      "backgroundColor": "#0D0E11"
     },
     "plugins": [
       [
@@ -22,6 +23,14 @@
           "isTV": true,
           "androidTVBanner": "./assets/tv-banner.png",
           "androidTVIcon": "./assets/tv-icon.png"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0D0E11",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
         }
       ],
       [

@@ -2,7 +2,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { useApp } from '../AppContext';
+import { useIndex } from '../AppContext';
 import { colorFor, shortName, type CategoryTile, type Channel, type Movie, type Platform, type Series } from '../shared';
 import { C, PAD, POSTER_H, POSTER_W, WIDE_H, WIDE_W } from '../theme';
 
@@ -91,13 +91,44 @@ export function Artwork({ uri, title, style, children }: { uri: string; title: s
   return (
     <View style={[style, { backgroundColor: colorFor(title), overflow: 'hidden' }]}>
       {!broken ? (
-        <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBroken(true)} />
+        <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" resizeMethod="resize" fadeDuration={0} onError={() => setBroken(true)} />
       ) : (
         <Text style={s.artFallback} numberOfLines={4}>
           {title}
         </Text>
       )}
       {children}
+    </View>
+  );
+}
+
+/**
+ * Bulanık arka plan, ucuz yoldan: resim çok küçük boyutta çözülür ve büyütülür.
+ * (blurRadius büyük resimde zayıf TV işlemcisini ve hafızayı yoruyor.)
+ */
+export function SoftBackdrop({ uri, style, factor = 14 }: { uri: string; style?: StyleProp<ViewStyle>; factor?: number }) {
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const w = box ? Math.max(8, Math.ceil(box.w / factor)) : 0;
+  const h = box ? Math.max(8, Math.ceil(box.h / factor)) : 0;
+  return (
+    <View
+      pointerEvents="none"
+      style={[style, { overflow: 'hidden' }]}
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        if (!box || Math.abs(box.w - width) > 1 || Math.abs(box.h - height) > 1) setBox({ w: width, h: height });
+      }}
+    >
+      {box ? (
+        <Image
+          source={{ uri }}
+          resizeMode="cover"
+          resizeMethod="resize"
+          fadeDuration={0}
+          blurRadius={1}
+          style={{ position: 'absolute', width: w, height: h, left: (box.w - w) / 2, top: (box.h - h) / 2, transform: [{ scale: factor * 1.08 }] }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -121,7 +152,7 @@ export const PosterCard = memo(function PosterCard({
   badge?: string;
   preferred?: boolean;
 }) {
-  const { index } = useApp();
+  const index = useIndex();
   const platform = index?.platformFor(item) ?? null;
   const meta = [item.year, item.rating ? `★ ${item.rating.toFixed(1)}` : ''].filter(Boolean).join(' · ');
   return (
@@ -193,7 +224,7 @@ export function ChannelLogo({ ch, size = 40 }: { ch: Channel; size?: number }) {
   return (
     <View style={[s.chLogo, { width: size, height: size, backgroundColor: broken ? colorFor(ch.name) : C.surface2 }]}>
       {!broken ? (
-        <Image source={{ uri: ch.logo }} style={{ width: size * 0.82, height: size * 0.82 }} resizeMode="contain" onError={() => setBroken(true)} />
+        <Image source={{ uri: ch.logo }} style={{ width: size * 0.82, height: size * 0.82 }} resizeMode="contain" resizeMethod="resize" fadeDuration={0} onError={() => setBroken(true)} />
       ) : (
         <Text style={s.chLogoText}>{shortName(ch.name)}</Text>
       )}
@@ -242,8 +273,9 @@ export function Row<T>({
         renderItem={({ item, index }) => <>{render(item, index)}</>}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: PAD, paddingVertical: 10 }}
-        initialNumToRender={8}
-        windowSize={5}
+        initialNumToRender={6}
+        maxToRenderPerBatch={4}
+        windowSize={3}
         removeClippedSubviews
         ListFooterComponent={
           action && onAction ? (
@@ -253,6 +285,40 @@ export function Row<T>({
           ) : undefined
         }
       />
+    </View>
+  );
+}
+
+export interface Section {
+  key: string;
+  render: () => ReactNode;
+}
+
+/** Sayfa satırları için dikey, sanallaştırılmış liste. */
+export function Sections({ sections }: { sections: Section[] }) {
+  return (
+    <FlatList
+      data={sections}
+      keyExtractor={(x) => x.key}
+      renderItem={({ item }) => <>{item.render()}</>}
+      initialNumToRender={4}
+      maxToRenderPerBatch={2}
+      windowSize={5}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: 40 }}
+    />
+  );
+}
+
+const SPLASH_ART = require('../../assets/splash-icon.png');
+
+/** Açılış ekranının devamı: aynı görsel, altında durum yazısı. */
+export function Loading({ label }: { label?: string | null }) {
+  return (
+    <View style={[s.center, { backgroundColor: C.bg }]}>
+      <Image source={SPLASH_ART} style={{ width: 200, height: 200 }} fadeDuration={0} />
+      <ActivityIndicator size="small" color={C.accent} style={{ marginTop: -18 }} />
+      <Text style={[s.muted, { marginTop: 10, minHeight: 18 }]}>{label ?? ''}</Text>
     </View>
   );
 }
@@ -293,10 +359,10 @@ export function Hero({
   const it = items[Math.min(i, items.length - 1)];
   return (
     <View style={s.hero}>
-      {it.poster ? <Image source={{ uri: it.poster }} style={s.heroBg} resizeMode="cover" blurRadius={18} /> : null}
+      {it.poster ? <SoftBackdrop uri={it.poster} style={s.heroBg} /> : null}
       <LinearGradient colors={[C.bg, 'rgba(13,14,17,0.85)', 'rgba(13,14,17,0)']} locations={[0, 0.45, 0.8]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
       <LinearGradient colors={['rgba(13,14,17,0)', C.bg]} style={[StyleSheet.absoluteFill, { top: '60%' }]} />
-      {it.poster ? <Image source={{ uri: it.poster }} style={s.heroCard} resizeMode="cover" /> : null}
+      {it.poster ? <Image source={{ uri: it.poster }} style={s.heroCard} resizeMode="cover" resizeMethod="resize" fadeDuration={0} /> : null}
       <View style={s.heroContent}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={[s.badge, { position: 'relative', top: 0, left: 0, backgroundColor: C.accent }]}>

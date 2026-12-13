@@ -19,6 +19,9 @@ export default function MyList() {
     <FlatList
       data={all}
       numColumns={7}
+      initialNumToRender={14}
+      maxToRenderPerBatch={7}
+      windowSize={3}
       keyExtractor={(x) => `${x.kind}${x.id}`}
       contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 40 }}
       ListHeaderComponent={

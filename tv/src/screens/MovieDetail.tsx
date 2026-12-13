@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../AppContext';
-import { Artwork, Btn, Chip, PlatformBadge, PosterCard, Row } from '../components/ui';
+import { SoftBackdrop, Artwork, Btn, Chip, PlatformBadge, PosterCard, Row } from '../components/ui';
 import { movieRequest } from '../playback';
 import { formatDuration, hmsLabel, movieInfo, versionLabel, type MovieInfo } from '../shared';
 import { C, PAD } from '../theme';
@@ -42,7 +42,7 @@ export default function MovieDetail({ id }: { id: string }) {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={st.hero}>
-        {bg ? <Image source={{ uri: bg }} style={st.bg} resizeMode="cover" blurRadius={info?.backdrop ? 0 : 12} /> : null}
+        {bg ? (info?.backdrop ? <Image source={{ uri: bg }} style={st.bg} resizeMode="cover" resizeMethod="resize" fadeDuration={0} /> : <SoftBackdrop uri={bg} style={st.bg} />) : null}
         <LinearGradient colors={[C.bg, 'rgba(13,14,17,0.92)', 'rgba(13,14,17,0.2)']} locations={[0, 0.45, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
         <View style={st.content}>
           <Artwork uri={poster} title={movie.name} style={st.poster} />

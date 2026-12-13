@@ -25,6 +25,9 @@ export default function Grid({ kind, catId, genre, title }: { kind: 'movie' | 's
     <FlatList
       data={items}
       numColumns={7}
+      initialNumToRender={14}
+      maxToRenderPerBatch={7}
+      windowSize={3}
       keyExtractor={(x) => x.id}
       renderItem={({ item, index: i }) => (
         <View style={{ marginBottom: 16 }}>
@@ -32,8 +35,6 @@ export default function Grid({ kind, catId, genre, title }: { kind: 'movie' | 's
         </View>
       )}
       contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 40 }}
-      initialNumToRender={21}
-      windowSize={5}
       removeClippedSubviews
       ListHeaderComponent={
         <View style={{ paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

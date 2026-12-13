@@ -87,7 +87,7 @@ export interface Library {
   schema?: number;
 }
 
-export const LIBRARY_SCHEMA = 2;
+export const LIBRARY_SCHEMA = 3;
 
 export interface AccountInfo {
   status?: string;

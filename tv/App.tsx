@@ -1,7 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
+import { Component, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppProvider, useApp, type Route } from './src/AppContext';
-import { Btn, Focusable, Spinner } from './src/components/ui';
+import { Btn, Focusable, Loading } from './src/components/ui';
 import Browse from './src/screens/Browse';
 import Grid from './src/screens/Grid';
 import Home from './src/screens/Home';
@@ -14,6 +15,7 @@ import Search from './src/screens/Search';
 import Settings from './src/screens/Settings';
 import ShowDetail from './src/screens/ShowDetail';
 import { C, PAD } from './src/theme';
+import { clearError, onError, reportError } from './src/errors';
 
 const TABS: { label: string; route: Route; match: Route['name'][] }[] = [
   { label: 'Ana Sayfa', route: { name: 'home' }, match: ['home'] },
@@ -47,7 +49,7 @@ function TopNav() {
 function Screen() {
   const { ready, account, library, loading, error, route, player, refresh, logout } = useApp();
 
-  if (!ready) return <Spinner />;
+  if (!ready) return <Loading />;
   if (!account) return <Login />;
   if (!library) {
     if (error)
@@ -60,7 +62,7 @@ function Screen() {
           </View>
         </View>
       );
-    return <Spinner label={loading ?? 'Yükleniyor…'} />;
+    return <Loading label={loading ?? 'Yükleniyor…'} />;
   }
 
   let page;
@@ -111,11 +113,68 @@ function Screen() {
   );
 }
 
+function ErrorView({ error, onRetry }: { error: Error; onRetry: () => void }) {
+  return (
+    <View style={[styles.center, { backgroundColor: C.bg, paddingHorizontal: PAD * 2 }]}>
+      <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800', marginBottom: 10 }}>Bir hata oluştu</Text>
+      <Text style={[styles.error, { fontSize: 13 }]} numberOfLines={6}>
+        {error.message}
+      </Text>
+      <View style={{ marginTop: 18 }}>
+        <Btn label="Devam et" primary preferred onPress={onRetry} />
+      </View>
+    </View>
+  );
+}
+
+/** Ekran çizerken çıkan hatalar: kapanmak yerine mesaj göster. */
+class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  componentDidCatch(error: Error) {
+    reportError(error);
+  }
+  render() {
+    if (this.state.error)
+      return (
+        <ErrorView
+          error={this.state.error}
+          onRetry={() => {
+            clearError();
+            this.setState({ error: null });
+          }}
+        />
+      );
+    return this.props.children;
+  }
+}
+
 export default function App() {
+  const [fatal, setFatal] = useState<Error | null>(null);
+  useEffect(() => {
+    const off = onError((e) => setFatal(e));
+    return () => {
+      off();
+    };
+  }, []);
   return (
     <AppProvider>
       <StatusBar hidden />
-      <Screen />
+      {fatal ? (
+        <ErrorView
+          error={fatal}
+          onRetry={() => {
+            clearError();
+            setFatal(null);
+          }}
+        />
+      ) : (
+        <Boundary>
+          <Screen />
+        </Boundary>
+      )}
     </AppProvider>
   );
 }

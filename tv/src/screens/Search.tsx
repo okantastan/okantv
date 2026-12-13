@@ -42,6 +42,9 @@ export default function Search() {
       <FlatList
         data={res}
         numColumns={7}
+        initialNumToRender={14}
+        maxToRenderPerBatch={7}
+        windowSize={3}
         keyExtractor={(x) => `${x.kind}${x.id}`}
         contentContainerStyle={{ paddingVertical: 12, paddingBottom: 40 }}
         renderItem={({ item }) =>
