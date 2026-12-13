@@ -1,6 +1,6 @@
 # OkanTV
 
-Bilgisayar için hafif, Netflix tarzı arayüzlü IPTV oynatıcı. Xtream Codes (sunucu + kullanıcı adı + şifre) ve düz M3U listelerini destekler.
+Bilgisayar için Netflix tarzı arayüzlü IPTV oynatıcı. Xtream Codes (sunucu + kullanıcı adı + şifre) ve düz M3U listelerini destekler.
 
 - **Ana Sayfa:** öne çıkan film, izlemeye devam et, yeni eklenen filmler/diziler, canlı kanallar, kategori satırları
 - **Filmler / Diziler:** her kategori ayrı satır, "Tümünü gör" ile sıralanabilir grid
@@ -11,48 +11,45 @@ Bilgisayar için hafif, Netflix tarzı arayüzlü IPTV oynatıcı. Xtream Codes 
 
 ## Teknoloji
 
-- [Tauri 2](https://tauri.app) (Rust) + React + Vite + TypeScript
+- [Electron](https://www.electronjs.org) + React + Vite + TypeScript
 - Oynatma: `hls.js`, `mpegts.js`, yerel `<video>`
-- Rust tarafında küçük bir yerel proxy (127.0.0.1) yayınları CORS'a takılmadan oynatır ve HLS listelerini yeniden yazar
+- Ana süreç IPTV isteklerinde CORS engelini kaldırır ve VLC kullanıcı ajanıyla bağlanır (`electron/main.cjs`)
 - Hesap ve ayarlar `localStorage`'da, büyük kanal/film listesi IndexedDB'de önbelleklenir; bilgiler sadece bu bilgisayarda kalır
 
-## Windows kurulum dosyası
+## Windows'ta derleme
 
-GitHub Actions her push'ta Windows'ta derler. **Actions → son çalıştırma → Artifacts → OkanTV-windows** altından:
-
-- `OkanTV_x.y.z_x64-setup.exe` — kurulum
-- `OkanTV_x.y.z_x64_en-US.msi` — MSI kurulum
-- `OkanTV-portable.exe` — kurulumsuz (Windows 10/11'de WebView2 hazır gelir)
-
-`v0.1.0` gibi bir etiket atınca dosyalar otomatik olarak **Releases** sayfasına da eklenir:
+Sadece [Node.js](https://nodejs.org) 20.19+ gerekir (C++ / Rust gerekmez).
 
 ```bash
-git tag v0.1.0 && git push origin v0.1.0
-```
-
-## Yerelde geliştirme
-
-Gerekenler: Node 20+, Rust (stable), Windows'ta Visual Studio C++ Build Tools.
-
-```bash
+git clone https://github.com/okantastan/okantv
+cd okantv
 npm install
-npm run tauri dev     # geliştirme penceresi
-npm run tauri build   # src-tauri/target/release/bundle altında kurulum dosyaları
+npm run dist
 ```
 
-Sadece arayüzü tarayıcıda denemek için `npm run dev` (bu modda IPTV sunucusunun CORS izni vermesi gerekir).
+`release/` klasöründe:
+
+- `OkanTV-Kurulum-x.y.z.exe` — kurulum dosyası (başlat menüsü + masaüstü kısayolu)
+- `OkanTV-Tasinabilir-x.y.z.exe` — kurulumsuz tek dosya
+
+## Geliştirme
+
+```bash
+npm run electron:dev   # Vite + Electron penceresi, kod değiştikçe yenilenir
+npm run dev            # sadece arayüz, tarayıcıda (sunucunun CORS izni gerekir)
+```
+
+GitHub Actions her push'ta Windows'ta derler (Actions → Artifacts). `v0.1.0` gibi bir etiket atınca dosyalar Releases sayfasına da eklenir.
 
 ## Klasör yapısı
 
 ```
-src/
-  app/AppContext.tsx     durum, gezinme, kütüphane yükleme
-  lib/xtream.ts          Xtream API istemcisi
-  lib/m3u.ts             M3U ayrıştırıcı
-  lib/clean.ts           "TR | AKSİYON" gibi kategori/başlık temizliği
-  components/            kartlar, satırlar, hero, oynatıcı
-  pages/                 ekranlar
-src-tauri/
-  src/lib.rs             Tauri komutları (http_get, open_external, …)
-  src/proxy.rs           yerel stream proxy'si
+electron/main.cjs        pencere, CORS, VLC'de aç
+electron/preload.cjs     arayüze açılan köprü
+src/app/AppContext.tsx   durum, gezinme, kütüphane yükleme
+src/lib/xtream.ts        Xtream API istemcisi
+src/lib/m3u.ts           M3U ayrıştırıcı
+src/lib/clean.ts         "TR | AKSİYON" gibi kategori/başlık temizliği
+src/components/          kartlar, satırlar, hero, oynatıcı
+src/pages/               ekranlar
 ```
