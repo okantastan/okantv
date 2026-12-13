@@ -10,12 +10,12 @@ masaüstüyle **ortak koddan** gelir (`../src/lib`).
 
 Gerekenler: Node 20+, Android Studio (içindeki Java ve Android SDK yeterli).
 
-```powershell
-cd tv
-powershell -ExecutionPolicy Bypass -File .\build-apk.ps1
-```
+`tv\APK-Derle.bat` dosyasına çift tıkla (ya da `powershell -ExecutionPolicy Bypass -File .\build-apk.ps1`).
 
-Sonuç: `tv\OkanTV-TV.apk`
+Betik projeyi uzun yol sorunlarına karşı `%USERPROFILE%\okt` klasörüne kopyalayıp orada derler.
+Sadece ARM (armeabi-v7a + arm64-v8a) için derlenir; tüm Android TV ve TV kutuları ARM'dır.
+
+Sonuç: `tv\OkanTV-TV.apk`, ayrıntılı çıktı: `tv\derleme.log`
 
 ## TV'ye kurma
 
